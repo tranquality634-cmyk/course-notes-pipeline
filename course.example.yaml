@@ -1,0 +1,99 @@
+# ============================================================================
+# 课程讲义自动化流水线配置文件模板 (course.example.yaml)
+#
+# 使用方式：
+#   每开一门新课，复制本文件为项目根目录下的 `course.yaml` 并按新课信息修改。
+#   `engine/` 目录下的全部脚本与 LaTeX 模板均自动读取 `course.yaml`，开新课无需改引擎代码。
+#   也可直接将 `prompts/01_init_new_course.md` 粘贴进反重力新对话，由 Agent 交互式自动生成。
+# ============================================================================
+
+course:
+  # 课程完整名称（用于封面、页眉、PDF 标题、总索引、速查手册）
+  title: "课程名称（例如：数学分析 / 线性代数 / 概率论与数理统计）"
+  # 授课教师姓名（不带“老师”二字，页眉和封面会自动排版）
+  instructor: "教师姓名"
+  # 封面顶部学科定位标语
+  category: "大学核心课程 · 纯板书无损整理讲义"
+  # 全书合订本副标题
+  subtitle: "全课程无损板书整理讲义 · 合订本"
+  # 授课介质预设类型：
+  #   A_blackboard_zh  -> 中文纯板书数理课（已跑通，默认）
+  #   B_slides_lecture -> PPT / 课件讲解课（预留）
+  #   C_coding_lab     -> 代码实操 / IDE 录屏课（预留）
+  #   D_bilingual_en   -> 全英文 / 双语课程（预留）
+  preset: "A_blackboard_zh"
+
+structure:
+  # 成品讲义的组织单元名称：常见为 "周"、"讲"、"章"
+  unit_label: "周"
+  # 单单元成品 Markdown 文件名模板（存入 notes/，支持 {unit:02d} 或 {unit:03d}）
+  unit_filename_template: "第{unit:02d}周.md"
+  # 匹配 notes/ 下成品文件的正则（必须包含 1 个捕获单元数字编号的括号组）
+  unit_file_regex: "^第(\\d{2,3})周\\.md$"
+  # 从 videos/ 或 transcripts/ 原文件名中提取“单元编号”的正则
+  # （至少 1 个捕获组，自动支持阿拉伯数字或中文数字，如“第一周”“第12周”“L03”）
+  video_unit_regex: "第([一二三四五六七八九十百]+|\\d+)周"
+  # 从原文件名中提取“单元内小节顺序”的正则
+  # （若 1 个视频 = 1 整个单元而非多小节合一，留空 "" 即可）
+  video_section_regex: "第([一二三四五六七八九十百]+|\\d+)小?节"
+  # 从板书图片路径中提取默认图注的 Lua pattern（留空 "" 则默认显示“板书示意图”）
+  caption_lua_pattern: "（(第.-小节)）"
+  # 单元编号展示时的补零宽度（默认 2，如 01、02；若超过 99 讲可设为 3）
+  unit_zero_pad: 2
+  # 每个单元通常包含的小节视频数（仅供文档与提示参考，引擎会自动按实际文件发现）
+  sections_per_unit: 3
+
+asr:
+  # Whisper 转写语言："zh"（中文/中英混合）、"en"（英文）、"auto"（自动检测）
+  language: "zh"
+  # 本地 mlx-whisper 模型仓库或路径
+  model: "mlx-community/whisper-large-v3-turbo"
+  # 常规板书抽帧间隔（秒）：板书推导课推荐 120；写字或擦板较快可调为 60~90
+  frame_interval: 120
+  # 片尾兜底强制补抽偏移量（距视频结尾倒数秒数，防止遗漏下课前最后板书）
+  tail_fallback_offsets: [30, 15, 5]
+  # 引导 Whisper 提高专业术语识别率的初始提示词（每门新课必改！）
+  initial_prompt: |
+    以下是高校《课程名称》课程的中文板书讲解，请使用简体中文和规范标点，
+    准确识别以下本学科核心中英文专业术语：请在此替换为 30~50 个本课程核心术语。
+
+domain:
+  # 本课程专属规则文件（相对项目根目录）
+  rules_path: ".agent/rules/course-notes.md"
+  # 多字母数学算子 / 函数名 / 分布缩写正体校验词表（带括号形式，如 \mathrm{Var}(X)）
+  # 示例：
+  #   概率统计: ["Var", "Cov", "Exp", "Ge", "Nb", "NB", "Gamma"]
+  #   线性代数: ["rank", "tr", "diag", "span", "Ker", "Im", "adj"]
+  #   数学分析: ["dom", "supp", "sgn", "osc"]
+  upright_tokens: []
+  # 不带括号也可能独立出现在公式中的多字母正体缩写（如 ["CLT", "MLE", "SVD", "ODE"]）
+  standalone_upright_tokens: []
+  # 老师个人手写体与板书癖好提醒（自动注入阶段 1 提取 Prompt；强烈建议第 1 讲试点后补充）
+  handwriting_notes:
+    - "（第 1 讲试点后补充：记录该老师容易被视觉模型误认的手写字母、上下标或独特缩写）"
+  # 每单元文末汇总区块的统一二级标题名（同时用于质检与全书汇总导出）
+  summary_section_heading: "核心公式速查表"
+  # 全书速查汇总 Markdown 文件名（输出于 notes/ 下）
+  summary_filename: "全书核心公式速查.md"
+  # 全书速查手册独立 PDF 副标题
+  summary_subtitle: "全课程核心公式与重要结论横向速查汇编"
+  # 全书速查手册页首说明文案
+  summary_intro: "本速查手册汇总全课程各讲核心定义、定理与公式，便于考前快速检索与横向对比。"
+  # 可选：追加给 LaTeX 过滤器 examplebox（绿色案例框）的本学科特色触发词
+  extra_example_keywords: []
+
+book:
+  # 全书合订本输出文件基名（不含 .pdf/.tex 后缀）
+  output_basename: "课程名称_全书讲义合订本"
+  # 全书分篇编排（若课程不分篇，设为 [] 即可）
+  # 示例：
+  # parts:
+  #   - title: "第一篇\\quad 基础理论"
+  #     start_unit: 1
+  #   - title: "第二篇\\quad 进阶应用"
+  #     start_unit: 9
+  parts: []
+  # 是否将全书速查手册作为合订本的附录章
+  include_summary_appendix: true
+  # 合订本封面“讲义定位”栏文字
+  positioning: "逐帧核对板书与课堂推导的无损完整讲义（含板书示意图与核心公式速查）"

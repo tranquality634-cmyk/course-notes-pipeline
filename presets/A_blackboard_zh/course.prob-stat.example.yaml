@@ -1,0 +1,59 @@
+# ============================================================================
+# 真实实战配置范例：《概率论与数理统计》（刘思齐老师）
+# 已完整跑通 15 个教学周（第 01–09、11–16 周，共 45 节纯板书录屏）
+# ============================================================================
+
+course:
+  title: "概率论与数理统计"
+  instructor: "刘思齐"
+  category: "大学数学核心课程 · 纯板书无损整理讲义"
+  subtitle: "全课程无损板书整理讲义 · 合订本"
+  preset: "A_blackboard_zh"
+
+structure:
+  unit_label: "周"
+  unit_filename_template: "第{unit:02d}周.md"
+  unit_file_regex: "^第(\\d{2})周\\.md$"
+  video_unit_regex: "第([一二三四五六七八九十百]+|\\d+)周"
+  video_section_regex: "第([一二三四五六七八九十百]+|\\d+)小?节"
+  caption_lua_pattern: "（(第.-小节)）"
+  unit_zero_pad: 2
+  sections_per_unit: 3
+
+asr:
+  language: "zh"
+  model: "mlx-community/whisper-large-v3-turbo"
+  frame_interval: 120
+  tail_fallback_offsets: [30, 15, 5]
+  initial_prompt: |
+    以下是高校《概率论与数理统计》课程的中文板书讲解，请使用简体中文和规范标点，
+    准确识别以下专业术语：样本空间、随机事件、条件概率、全概率公式、贝叶斯公式、Bayes、
+    独立性、随机变量、分布函数 CDF、概率密度函数 PDF、概率质量函数 PMF、
+    二项分布、泊松分布、Poisson、几何分布、超几何分布、正态分布、高斯分布、Gaussian、
+    指数分布、均匀分布、伽马分布、卡方分布、t 分布、F 分布、联合分布、边缘分布、条件分布、
+    数学期望、方差、协方差、相关系数、特征函数、矩母函数、切比雪夫不等式、马尔可夫不等式、
+    大数定律、中心极限定理、i.i.d.、抽样分布、矩估计、极大似然估计、MLE、无偏估计、
+    有效估计、一致估计、置信区间、假设检验、显著性水平、p 值、第一类错误、第二类错误。
+
+domain:
+  rules_path: ".agent/rules/course-notes.md"
+  upright_tokens: ["Var", "Cov", "Exp", "Ge", "Nb", "NB", "Gamma"]
+  standalone_upright_tokens: ["CLT"]
+  handwriting_notes:
+    - "授课教师在黑板上一笔连写的沙漏状字母是手写大写随机变量 $X$（不是 $8$ 或 $\\xi$），务必结合逐字稿语音确认。"
+    - "对立事件（补集）板书统一使用 $\\bar{A}$ 与复合补集 $\\overline{\\dots}$，空集使用 $\\varnothing$。"
+  summary_section_heading: "核心公式速查表"
+  summary_filename: "全书核心公式速查.md"
+  summary_subtitle: "第01—09周（概率论）与第11—16周（数理统计）全课程核心公式汇编"
+  summary_intro: "本速查手册汇总全课程 15 周各讲核心概念、概率分布、极限理论与统计推断公式，便于考前快速检索与横向对比。"
+  extra_example_keywords: ["普鲁士"]
+
+book:
+  output_basename: "概率论与数理统计_全书讲义合订本"
+  parts:
+    - title: "第一篇\\quad 概率论"
+      start_unit: 1
+    - title: "第二篇\\quad 数理统计"
+      start_unit: 11
+  include_summary_appendix: true
+  positioning: "逐帧核对板书与课堂推导的无损完整讲义（含板书示意图与核心公式速查）"

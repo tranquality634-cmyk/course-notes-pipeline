@@ -1,0 +1,31 @@
+# 原始课程视频与本地预处理产物（体积大，不提交 Git）
+videos/
+audio_batch/
+frames/
+transcripts/
+
+# 讲义合订中间草稿（按需选择是否跟踪；默认忽略以保持仓库轻量）
+notes/_parts/
+
+# Python 虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# LaTeX 临时编译文件（build_pdf.py 默认在临时目录编译，此处做兜底）
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.xdv
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+*.tmp
+.vscode/
+.idea/

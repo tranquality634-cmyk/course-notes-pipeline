@@ -1,0 +1,582 @@
+% ============================================================================
+% 通用课程讲义 XeLaTeX 统一排版模板 (engine/latex/template.tex)
+% 全部课程元信息均通过 Pandoc 变量注入（由 engine/build_pdf.py 从 course.yaml 读取）：
+%   $coursename$, $instructor$, $coursecategory$, $headerleft$,
+%   $pdfauthor$, $pdfsubject$, $positioning$, $pdftitle$, $title$, $subtitle$
+% 支持模式：
+%   - unit    (ctexart): 单单元独立讲义（紧凑学术题头 + 目录 + 完整正文）
+%   - book    (ctexbook): 全书合订本（封面 + 全书目录 + 分篇/章结构 + 附录）
+%   - summary (ctexart): 全书核心速查独立手册
+% ============================================================================
+$if(bookmode)$
+\documentclass[a4paper,zihao=5,UTF8,fontset=none,oneside,openany]{ctexbook}
+$else$
+\documentclass[a4paper,zihao=5,UTF8,fontset=none]{ctexart}
+$endif$
+
+% ---- 页面版心（A4 清爽学术教材比例）----
+\usepackage[
+  a4paper,
+  top=2.3cm,
+  bottom=2.3cm,
+  left=2.2cm,
+  right=2.2cm,
+  headheight=20pt,
+  headsep=14pt,
+  footskip=24pt
+]{geometry}
+
+% ---- 颜色体系（现代学术蓝灰教材风）----
+\usepackage[table,svgnames]{xcolor}
+\definecolor{accentblue}{HTML}{1E3A5F}    % 主色：深海军蓝（标题、书签、横线）
+\definecolor{subblue}{HTML}{2B547E}       % 辅色：中钢蓝（次级标题）
+\definecolor{mutedgray}{HTML}{5C6B7A}     % 浅灰蓝（页眉页脚、图注、分隔线）
+\definecolor{rulegray}{HTML}{D6DEE6}      % 细线灰
+
+% 语义提示框配色
+\definecolor{notebg}{HTML}{F4F7FB}
+\definecolor{noteborder}{HTML}{2E5B88}
+\definecolor{rigorbg}{HTML}{FDF8EE}
+\definecolor{rigorborder}{HTML}{C6821F}
+\definecolor{warnbg}{HTML}{FDF3F2}
+\definecolor{warnborder}{HTML}{B83B32}
+\definecolor{examplebg}{HTML}{F2F8F6}
+\definecolor{exampleborder}{HTML}{27756B}
+\definecolor{codebg}{HTML}{F7F8FA}
+\definecolor{codeborder}{HTML}{CBD4DF}
+\definecolor{tablehead}{HTML}{EAF0F6}
+\definecolor{tablerowalt}{HTML}{F9FBFD}
+\definecolor{frameborder}{HTML}{D8E0E8}
+\definecolor{pendingbg}{HTML}{FEECEB}
+\definecolor{pendingfg}{HTML}{A61E1E}
+
+% ---- 跨平台字体配置（macOS -> TeX Live Fandol -> Linux Noto -> Windows）----
+\usepackage{fontspec}
+\IfFontExistsTF{Latin Modern Roman}{
+  \setmainfont{Latin Modern Roman}
+}{}
+\IfFontExistsTF{Menlo}{
+  \setmonofont[Scale=0.84]{Menlo}
+}{
+  \IfFontExistsTF{DejaVu Sans Mono}{
+    \setmonofont[Scale=0.84]{DejaVu Sans Mono}
+  }{
+    \setmonofont[Scale=0.84]{Latin Modern Mono}
+  }
+}
+
+\IfFontExistsTF{Songti SC}{
+  \setCJKmainfont{Songti SC}[
+    BoldFont = Songti SC Bold,
+    ItalicFont = Kaiti SC,
+    BoldItalicFont = Kaiti SC Bold
+  ]
+  \setCJKsansfont{PingFang SC}[
+    BoldFont = PingFang SC Semibold
+  ]
+  \setCJKmonofont[Scale=0.86]{PingFang SC}
+}{
+  \IfFontExistsTF{FandolSong-Regular.otf}{
+    \setCJKmainfont{FandolSong-Regular.otf}[
+      BoldFont = FandolSong-Bold.otf,
+      ItalicFont = FandolKai-Regular.otf
+    ]
+    \setCJKsansfont{FandolHei-Regular.otf}[
+      BoldFont = FandolHei-Bold.otf
+    ]
+    \setCJKmonofont[Scale=0.86]{FandolHei-Regular.otf}
+  }{
+    \IfFontExistsTF{Noto Serif CJK SC}{
+      \setCJKmainfont{Noto Serif CJK SC}
+      \setCJKsansfont{Noto Sans CJK SC}
+      \setCJKmonofont[Scale=0.86]{Noto Sans Mono CJK SC}
+    }{
+      \IfFontExistsTF{SimSun}{
+        \setCJKmainfont{SimSun}[AutoFakeBold=2.0]
+        \setCJKsansfont{Microsoft YaHei}
+        \setCJKmonofont[Scale=0.86]{Microsoft YaHei}
+      }{}
+    }
+  }
+}
+
+% ---- 数学与符号宏包 ----
+\usepackage{amsmath,amssymb,mathtools,amsthm}
+\usepackage{bm}
+\usepackage{cancel}
+\allowdisplaybreaks[2]
+
+% ---- 图形、表格、横向页面与代码块 ----
+\usepackage{graphicx}
+\usepackage[export]{adjustbox}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{makecell}
+\usepackage{pdflscape}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{needspace}
+\usepackage{caption}
+\usepackage{fancyvrb}
+\usepackage{upquote}
+\usepackage{ulem}
+\normalem
+
+% ---- 排版微调与列表 ----
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage{newunicodechar}
+\usepackage{etoolbox}
+\usepackage{lastpage}
+
+% 现代讲义行距与段距
+\setstretch{1.26}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.42\baselineskip}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+
+% 公式上下间距
+\AtBeginDocument{
+  \setlength{\abovedisplayskip}{7pt plus 2pt minus 2pt}
+  \setlength{\belowdisplayskip}{7pt plus 2pt minus 2pt}
+  \setlength{\abovedisplayshortskip}{4pt plus 2pt minus 1pt}
+  \setlength{\belowdisplayshortskip}{5pt plus 2pt minus 1pt}
+}
+
+% 列表紧凑有序
+\setlist{
+  topsep=4pt,
+  partopsep=0pt,
+  itemsep=2.5pt,
+  parsep=1pt,
+  leftmargin=1.8em
+}
+
+% ---- TikZ 与 tcolorbox 语义提示框 ----
+\usepackage{tikz}
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{breakable,skins}
+
+% 矢量带圈数字（彻底避免缺字）
+\newcommand{\circlednum}[1]{\texorpdfstring{%
+  \tikz[baseline=(char.base)]{%
+    \node[
+      shape=circle,
+      draw=accentblue!80!black,
+      line width=0.45pt,
+      inner sep=0.5pt,
+      minimum size=1.12em,
+      font=\sffamily\scriptsize,
+      text=accentblue!85!black
+    ] (char) {#1};%
+  }%
+}{(#1)}}
+
+\newunicodechar{⓪}{\circlednum{0}}
+\newunicodechar{①}{\circlednum{1}}
+\newunicodechar{②}{\circlednum{2}}
+\newunicodechar{③}{\circlednum{3}}
+\newunicodechar{④}{\circlednum{4}}
+\newunicodechar{⑤}{\circlednum{5}}
+\newunicodechar{⑥}{\circlednum{6}}
+\newunicodechar{⑦}{\circlednum{7}}
+\newunicodechar{⑧}{\circlednum{8}}
+\newunicodechar{⑨}{\circlednum{9}}
+\newunicodechar{⑩}{\circlednum{10}}
+\newunicodechar{ő}{\H{o}}
+\newunicodechar{ǎ}{\v{a}}
+
+% 语义提示框统一基样式
+\tcbset{
+  lecturebox/.style={
+    enhanced,
+    breakable,
+    boxrule=0.35pt,
+    leftrule=2.6pt,
+    arc=2pt,
+    outer arc=2pt,
+    left=10pt,
+    right=10pt,
+    top=6.5pt,
+    bottom=6.5pt,
+    before skip=8pt,
+    after skip=8pt,
+    parbox=false,
+    before upper={\setlength{\parskip}{0.38\baselineskip}\setlength{\parindent}{0pt}},
+    fontupper=\small
+  }
+}
+
+\newtcolorbox{notebox}{
+  lecturebox,
+  colback=notebg,
+  colframe=rulegray,
+  borderline west={2.6pt}{0pt}{noteborder}
+}
+\newtcolorbox{rigorbox}{
+  lecturebox,
+  colback=rigorbg,
+  colframe=rigorborder!30!white,
+  borderline west={2.6pt}{0pt}{rigorborder}
+}
+\newtcolorbox{warnbox}{
+  lecturebox,
+  colback=warnbg,
+  colframe=warnborder!28!white,
+  borderline west={2.6pt}{0pt}{warnborder}
+}
+\newtcolorbox{examplebox}{
+  lecturebox,
+  colback=examplebg,
+  colframe=exampleborder!28!white,
+  borderline west={2.6pt}{0pt}{exampleborder}
+}
+\newtcolorbox{codebox}{
+  enhanced,
+  breakable,
+  colback=codebg,
+  colframe=codeborder,
+  boxrule=0.5pt,
+  arc=2.5pt,
+  left=10pt,
+  right=10pt,
+  top=7pt,
+  bottom=7pt,
+  before skip=8pt,
+  after skip=8pt
+}
+
+% 待核实醒目标签
+\newcommand{\pendingnote}[1]{%
+  \colorbox{pendingbg}{\textcolor{pendingfg}{\sffamily\footnotesize\bfseries #1}}%
+}
+
+% 非浮动板书截图容器（紧随推导原位呈现，不乱飘页）
+\captionsetup[figure]{
+  font={small,sf},
+  labelfont={bf,color=accentblue},
+  textfont={color=mutedgray},
+  skip=5pt
+}
+\newenvironment{boardfig}[1]{%
+  \par\vspace{6pt}\needspace{0.28\textheight}%
+  \begin{center}%
+  \begin{minipage}{0.96\linewidth}%
+  \centering%
+  \def\boardfigcaption{#1}%
+}{%
+  \ifx\boardfigcaption\empty\else
+    \captionof{figure}{\boardfigcaption}%
+  \fi
+  \end{minipage}%
+  \end{center}%
+  \vspace{4pt}\par%
+}
+
+% 温和分隔线
+\newcommand{\softdivider}{%
+  \par\vspace{5pt}\noindent\hfill{\color{rulegray}\rule{0.32\linewidth}{0.5pt}}\hfill\null\par\vspace{5pt}%
+}
+
+% ---- 标题层级样式（沿用讲义自带编号，禁用 LaTeX 重复编号）----
+\setcounter{secnumdepth}{-1}
+$if(bookmode)$
+\setcounter{tocdepth}{2}
+$else$
+\setcounter{tocdepth}{3}
+$endif$
+
+$if(bookmode)$
+\ctexset{
+  part = {
+    name = {},
+    format = \centering\sffamily\bfseries\Huge\color{accentblue},
+    beforeskip = 3cm,
+    afterskip = 1.5cm
+  },
+  chapter = {
+    name = {},
+    format = \raggedright\sffamily\bfseries\LARGE\color{accentblue},
+    beforeskip = 10pt,
+    afterskip = 18pt,
+    aftertitle = {\par\nobreak\vspace{5pt}\nobreak{\color{accentblue}\hrule height 1.2pt}\nobreak\vspace{2pt}\nobreak{\color{rulegray}\hrule height 0.4pt}}
+  },
+  section = {
+    format = \raggedright\sffamily\bfseries\Large\color{accentblue},
+    beforeskip = 16pt plus 4pt minus 2pt,
+    afterskip = 8pt,
+    aftertitle = {\par\nobreak\vspace{3pt}\nobreak{\color{rulegray}\hrule height 0.6pt}}
+  },
+  subsection = {
+    format = \raggedright\sffamily\bfseries\large\color{subblue},
+    beforeskip = 13pt plus 3pt minus 2pt,
+    afterskip = 6pt
+  },
+  subsubsection = {
+    format = \raggedright\sffamily\bfseries\normalsize\color{accentblue!85!black},
+    beforeskip = 10pt plus 2pt minus 1pt,
+    afterskip = 4pt
+  },
+  paragraph = {
+    runin = false,
+    format = \raggedright\sffamily\bfseries\normalsize\color{subblue!90!black},
+    beforeskip = 8pt plus 2pt minus 1pt,
+    afterskip = 3pt
+  }
+}
+$else$
+\ctexset{
+  section = {
+    format = \raggedright\sffamily\bfseries\Large\color{accentblue},
+    beforeskip = 18pt plus 4pt minus 2pt,
+    afterskip = 8pt,
+    aftertitle = {\par\nobreak\vspace{3.5pt}\nobreak{\color{accentblue!65!white}\hrule height 0.8pt}}
+  },
+  subsection = {
+    format = \raggedright\sffamily\bfseries\large\color{subblue},
+    beforeskip = 13pt plus 3pt minus 2pt,
+    afterskip = 6pt
+  },
+  subsubsection = {
+    format = \raggedright\sffamily\bfseries\normalsize\color{accentblue!85!black},
+    beforeskip = 10pt plus 2pt minus 1pt,
+    afterskip = 4pt
+  },
+  paragraph = {
+    runin = false,
+    format = \raggedright\sffamily\bfseries\normalsize\color{subblue!90!black},
+    beforeskip = 8pt plus 2pt minus 1pt,
+    afterskip = 3pt
+  }
+}
+$endif$
+
+% ---- 页眉与页脚 ----
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.45pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{rulegray}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0pt}
+
+$if(bookmode)$
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\renewcommand{\sectionmark}[1]{\markright{#1}}
+\fancyhead[L]{\footnotesize\sffamily\color{mutedgray}$if(headerleft)$$headerleft$$else$课程讲义合订本$endif$}
+\fancyhead[R]{\footnotesize\sffamily\color{mutedgray}\nouppercase{\leftmark}}
+\fancyfoot[C]{\footnotesize\sffamily\color{mutedgray}第 \thepage{} 页}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\footnotesize\sffamily\color{mutedgray}第 \thepage{} 页}
+}
+$else$
+\fancyhead[L]{\footnotesize\sffamily\color{mutedgray}$if(headerleft)$$headerleft$$else$课程讲义$endif$}
+\fancyhead[R]{\footnotesize\sffamily\color{mutedgray}$header-right$}
+\fancyfoot[C]{\footnotesize\sffamily\color{mutedgray}第 \thepage{} 页 / 共 \pageref{LastPage} 页}
+\fancypagestyle{firstpage}{
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\footnotesize\sffamily\color{mutedgray}第 \thepage{} 页 / 共 \pageref{LastPage} 页}
+}
+$endif$
+
+% ---- 表格默认美学设置 ----
+\setlength{\LTpre}{8pt}
+\setlength{\LTpost}{8pt}
+\setlength{\tabcolsep}{5pt}
+\renewcommand{\arraystretch}{1.38}
+
+% Pandoc 兼容性宏
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}}
+\providecommand{\real}[1]{#1}
+
+% ---- 超链接与 PDF 书签 ----
+\usepackage[
+  colorlinks=true,
+  linkcolor=accentblue,
+  urlcolor=subblue,
+  citecolor=subblue,
+  bookmarks=true,
+  bookmarksnumbered=false,
+  bookmarksopen=true,
+  bookmarksopenlevel=2,
+  pdfencoding=auto,
+  psdextra
+]{hyperref}
+\usepackage{bookmark}
+
+\hypersetup{
+  pdftitle={$pdftitle$},
+  pdfauthor={$if(pdfauthor)$$pdfauthor$$else$课程无损板书讲义$endif$},
+  pdfsubject={$if(pdfsubject)$$pdfsubject$$else$课程讲义$endif$}
+}
+
+% 让 PDF 书签中的常见数学/物理符号清晰可读、无警告
+\pdfstringdefDisableCommands{%
+  \def\mathrm#1{#1}%
+  \def\mathbf#1{#1}%
+  \def\mathbb#1{#1}%
+  \def\mathcal#1{#1}%
+  \def\text#1{#1}%
+  \def\operatorname#1{#1}%
+  \def\bar#1{#1}%
+  \def\hat#1{#1}%
+  \def\tilde#1{#1}%
+  \def\vec#1{#1}%
+  \def\sigma{σ}%
+  \def\lambda{λ}%
+  \def\alpha{α}%
+  \def\beta{β}%
+  \def\gamma{γ}%
+  \def\delta{δ}%
+  \def\Delta{Δ}%
+  \def\Gamma{Γ}%
+  \def\Phi{Φ}%
+  \def\phi{φ}%
+  \def\varphi{φ}%
+  \def\psi{ψ}%
+  \def\Psi{Ψ}%
+  \def\chi{χ}%
+  \def\mu{μ}%
+  \def\nu{ν}%
+  \def\rho{ρ}%
+  \def\tau{τ}%
+  \def\omega{ω}%
+  \def\theta{θ}%
+  \def\Theta{Θ}%
+  \def\varepsilon{ε}%
+  \def\epsilon{ε}%
+  \def\pi{π}%
+  \def\Sigma{Σ}%
+  \def\Omega{Ω}%
+  \def\ell{l}%
+  \def\nabla{∇}%
+  \def\partial{∂}%
+  \def\int{∫}%
+  \def\sum{∑}%
+  \def\prod{∏}%
+  \def\cdot{·}%
+  \def\times{×}%
+  \def\sim{~}%
+  \def\approx{≈}%
+  \def\equiv{≡}%
+  \def\neq{≠}%
+  \def\le{≤}%
+  \def\ge{≥}%
+  \def\in{∈}%
+  \def\subset{⊂}%
+  \def\subseteq{⊆}%
+  \def\cup{∪}%
+  \def\cap{∩}%
+  \def\varnothing{∅}%
+  \def\emptyset{∅}%
+  \def\to{→}%
+  \def\infty{∞}%
+  \def\lvert{|}%
+  \def\rvert{|}%
+  \def\bigl{(}%
+  \def\bigr{)}%
+  \def\left{}%
+  \def\right{}%
+  \def\quad{ }%
+  \def\qquad{ }%
+  \def\,{}%
+  \def\;{}%
+  \def\!{}%
+}
+
+% ============================================================================
+\begin{document}
+
+$if(bookmode)$
+% ---- 全书合订本封面 ----
+\begin{titlepage}
+  \thispagestyle{empty}
+  \vspace*{2.2cm}
+  {\color{accentblue}\rule{\linewidth}{2.2pt}}\par
+  \vspace{0.35cm}
+  {\sffamily\large\color{mutedgray} $if(coursecategory)$$coursecategory$$else$大学核心课程 · 无损整理讲义$endif$}\par
+  \vspace{1.2cm}
+  {\sffamily\bfseries\fontsize{30}{38}\selectfont\color{accentblue} $if(coursename)$$coursename$$else$课程讲义合订本$endif$}\par
+  \vspace{0.6cm}
+  {\sffamily\Large\color{subblue} $subtitle$}\par
+  \vspace{1.2cm}
+  {\color{rulegray}\rule{0.45\linewidth}{0.8pt}}\par
+  \vspace{1.2cm}
+  \begin{tcolorbox}[
+    enhanced,
+    colback=notebg,
+    colframe=rulegray,
+    boxrule=0.5pt,
+    leftrule=3pt,
+    borderline west={3pt}{0pt}{accentblue},
+    arc=2pt,
+    left=14pt,right=14pt,top=12pt,bottom=12pt
+  ]
+    \sffamily\normalsize
+    \begin{tabular}{@{}l p{0.76\linewidth}@{}}
+      \textbf{\color{accentblue}授课教师：} & $if(instructor)$$instructor$$else$—$endif$ \\[4pt]
+      \textbf{\color{accentblue}覆盖范围：} & $coverage$ \\[4pt]
+      \textbf{\color{accentblue}讲义定位：} & $if(positioning)$$positioning$$else$逐帧核对板书与课堂推导的无损完整讲义$endif$ \\[4pt]
+      \textbf{\color{accentblue}编译版本：} & \today
+    \end{tabular}
+  \end{tcolorbox}
+  \vfill
+  {\color{rulegray}\rule{\linewidth}{0.6pt}}\par
+  \vspace{0.3cm}
+  {\footnotesize\sffamily\color{mutedgray} 由 Markdown 唯一真源经 Pandoc + XeLaTeX 自动排版生成}
+\end{titlepage}
+
+\frontmatter
+\tableofcontents
+\clearpage
+\mainmatter
+$else$
+% ---- 单单元 / 速查手册紧凑学术题头 ----
+\thispagestyle{firstpage}
+\begin{tcolorbox}[
+  enhanced,
+  colback=notebg,
+  colframe=rulegray,
+  boxrule=0.5pt,
+  leftrule=3.5pt,
+  borderline west={3.5pt}{0pt}{accentblue},
+  arc=2.5pt,
+  left=14pt,
+  right=14pt,
+  top=11pt,
+  bottom=11pt,
+  before skip=0pt,
+  after skip=12pt
+]
+  {\footnotesize\sffamily\color{mutedgray}$if(headerleft)$$headerleft$$else$课程讲义$endif$\hfill $docbadge$}\par
+  \vspace{5pt}
+  {\sffamily\bfseries\LARGE\color{accentblue} $title$}\par
+  $if(subtitle)$
+  \vspace{4pt}
+  {\small\sffamily\color{subblue} $subtitle$}\par
+  $endif$
+\end{tcolorbox}
+
+$if(toc)$
+{\small
+\renewcommand{\contentsname}{\sffamily\normalsize\color{accentblue}$if(tocname)$$tocname$$else$本讲目录$endif$}
+\tableofcontents
+}
+\vspace{6pt}
+{\color{rulegray}\hrule height 0.5pt}
+\vspace{8pt}
+$endif$
+$endif$
+
+$body$
+
+\end{document}

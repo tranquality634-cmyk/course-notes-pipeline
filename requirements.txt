@@ -1,0 +1,5 @@
+# 核心配置解析（engine/config_loader.py 亦自带零依赖兜底解析器，安装 PyYAML 可启用完整 YAML 特性）
+PyYAML>=6.0
+
+# Apple Silicon macOS 本地高速语音转写（纯 CPU / Linux / Windows 可按需替换为 faster-whisper）
+mlx-whisper>=0.4.0
