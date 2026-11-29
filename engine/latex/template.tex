@@ -408,10 +408,12 @@ $endif$
   bookmarksnumbered=false,
   bookmarksopen=true,
   bookmarksopenlevel=2,
+  bookmarksdepth=3,
   pdfencoding=auto,
   psdextra
 ]{hyperref}
 \usepackage{bookmark}
+\bookmarksetup{depth=3}
 
 \hypersetup{
   pdftitle={$pdftitle$},
@@ -470,8 +472,12 @@ $endif$
   \def\equiv{≡}%
   \def\neq{≠}%
   \def\le{≤}%
+  \def\leq{≤}%
   \def\ge{≥}%
+  \def\geq{≥}%
+  \def\ne{≠}%
   \def\in{∈}%
+  \def\notin{∉}%
   \def\subset{⊂}%
   \def\subseteq{⊆}%
   \def\cup{∪}%
@@ -479,11 +485,45 @@ $endif$
   \def\varnothing{∅}%
   \def\emptyset{∅}%
   \def\to{→}%
+  \def\rightarrow{→}%
+  \def\longrightarrow{→}%
+  \def\mapsto{↦}%
   \def\infty{∞}%
+  \def\pm{±}%
+  \def\mp{∓}%
+  \def\circ{°}%
+  \def\dots{…}%
+  \def\cdots{…}%
+  \def\ldots{…}%
+  \def\cos{cos}%
+  \def\sin{sin}%
+  \def\cot{cot}%
+  \def\tan{tan}%
+  \def\ln{ln}%
+  \def\log{log}%
+  \def\exp{exp}%
+  \def\lim{lim}%
   \def\lvert{|}%
   \def\rvert{|}%
-  \def\bigl{(}%
-  \def\bigr{)}%
+  \def\vert{|}%
+  \def\lbrack{[}%
+  \def\rbrack{]}%
+  \def\|{‖}%
+  \def\lVert{‖}%
+  \def\rVert{‖}%
+  \def\Vert{‖}%
+  \def\bigl{}%
+  \def\bigr{}%
+  \def\Bigl{}%
+  \def\Bigr{}%
+  \def\biggl{}%
+  \def\biggr{}%
+  \def\Biggl{}%
+  \def\Biggr{}%
+  \def\big{}%
+  \def\Big{}%
+  \def\bigg{}%
+  \def\Bigg{}%
   \def\left{}%
   \def\right{}%
   \def\quad{ }%

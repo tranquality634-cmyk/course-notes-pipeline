@@ -49,6 +49,800 @@ ANCHOR_COMMENT_RE = re.compile(
     re.M,
 )
 
+# ---- PDF 书签源码清洗（仅作用于 Pandoc 生成的标题命令内 \texorpdfstring 第二分支）----
+
+_HEADING_CMD_RE = re.compile(
+    r"\\(?:part|chapter|section|subsection|subsubsection|paragraph|subparagraph)(?![A-Za-z])\*?"
+)
+_TEXORPDF_RE = re.compile(r"\\texorpdfstring(?![A-Za-z])")
+_LBRACE_SENTINEL = "\x00LBRACE\x00"
+_RBRACE_SENTINEL = "\x00RBRACE\x00"
+
+_BLACKBOARD_MAP = {
+    "R": "ℝ",
+    "Z": "ℤ",
+    "N": "ℕ",
+    "Q": "ℚ",
+    "C": "ℂ",
+}
+
+_MATH_SYMBOL_MAP = {
+    # Greek lowercase
+    "alpha": "α",
+    "beta": "β",
+    "gamma": "γ",
+    "delta": "δ",
+    "epsilon": "ε",
+    "varepsilon": "ε",
+    "zeta": "ζ",
+    "eta": "η",
+    "theta": "θ",
+    "vartheta": "θ",
+    "iota": "ι",
+    "kappa": "κ",
+    "lambda": "λ",
+    "mu": "μ",
+    "nu": "ν",
+    "xi": "ξ",
+    "pi": "π",
+    "varpi": "π",
+    "rho": "ρ",
+    "varrho": "ρ",
+    "sigma": "σ",
+    "varsigma": "σ",
+    "tau": "τ",
+    "upsilon": "υ",
+    "phi": "φ",
+    "varphi": "φ",
+    "chi": "χ",
+    "psi": "ψ",
+    "omega": "ω",
+    # Greek uppercase
+    "Gamma": "Γ",
+    "Delta": "Δ",
+    "Theta": "Θ",
+    "Lambda": "Λ",
+    "Xi": "Ξ",
+    "Pi": "Π",
+    "Sigma": "Σ",
+    "Upsilon": "Υ",
+    "Phi": "Φ",
+    "Psi": "Ψ",
+    "Omega": "Ω",
+    # Relations & sets
+    "notin": "∉",
+    "in": "∈",
+    "ni": "∋",
+    "le": "≤",
+    "leq": "≤",
+    "ge": "≥",
+    "geq": "≥",
+    "neq": "≠",
+    "ne": "≠",
+    "equiv": "≡",
+    "approx": "≈",
+    "simeq": "≃",
+    "cong": "≅",
+    "sim": "~",
+    "propto": "∝",
+    "ll": "≪",
+    "gg": "≫",
+    "subset": "⊂",
+    "subseteq": "⊆",
+    "supset": "⊃",
+    "supseteq": "⊇",
+    "cup": "∪",
+    "cap": "∩",
+    "varnothing": "∅",
+    "emptyset": "∅",
+    "setminus": "\\",
+    # Arrows
+    "to": "→",
+    "rightarrow": "→",
+    "longrightarrow": "→",
+    "leftarrow": "←",
+    "longleftarrow": "←",
+    "leftrightarrow": "↔",
+    "Rightarrow": "⇒",
+    "implies": "⇒",
+    "Leftarrow": "⇐",
+    "Leftrightarrow": "⇔",
+    "iff": "⇔",
+    "mapsto": "↦",
+    "uparrow": "↑",
+    "downarrow": "↓",
+    # Operators, calculus & misc
+    "infty": "∞",
+    "partial": "∂",
+    "nabla": "∇",
+    "forall": "∀",
+    "exists": "∃",
+    "int": "∫",
+    "iint": "∬",
+    "iiint": "∭",
+    "oint": "∮",
+    "sum": "∑",
+    "prod": "∏",
+    "pm": "±",
+    "mp": "∓",
+    "times": "×",
+    "div": "÷",
+    "cdot": "·",
+    "ast": "*",
+    "circ": "°",
+    "degree": "°",
+    "bullet": "•",
+    "oplus": "⊕",
+    "otimes": "⊗",
+    "dots": "…",
+    "cdots": "…",
+    "ldots": "…",
+    "vdots": "⋮",
+    "ddots": "⋱",
+    "ell": "l",
+    "Re": "Re",
+    "Im": "Im",
+    "hbar": "ℏ",
+    "angle": "∠",
+    "perp": "⊥",
+    "parallel": "∥",
+    "triangle": "△",
+    "prime": "'",
+    "dagger": "†",
+    "star": "★",
+    # Delimiters
+    "lvert": "|",
+    "rvert": "|",
+    "vert": "|",
+    "mid": "|",
+    "lVert": "‖",
+    "rVert": "‖",
+    "Vert": "‖",
+    "langle": "⟨",
+    "rangle": "⟩",
+    "lfloor": "⌊",
+    "rfloor": "⌋",
+    "lceil": "⌈",
+    "rceil": "⌉",
+    "lbrack": "[",
+    "rbrack": "]",
+}
+
+_MATH_FUNC_MAP = {
+    "sin": "sin",
+    "cos": "cos",
+    "tan": "tan",
+    "cot": "cot",
+    "sec": "sec",
+    "csc": "csc",
+    "arcsin": "arcsin",
+    "arccos": "arccos",
+    "arctan": "arctan",
+    "sinh": "sinh",
+    "cosh": "cosh",
+    "tanh": "tanh",
+    "coth": "coth",
+    "ln": "ln",
+    "log": "log",
+    "lg": "lg",
+    "exp": "exp",
+    "lim": "lim",
+    "limsup": "lim sup",
+    "liminf": "lim inf",
+    "sup": "sup",
+    "inf": "inf",
+    "max": "max",
+    "min": "min",
+    "arg": "arg",
+    "det": "det",
+    "dim": "dim",
+    "gcd": "gcd",
+    "hom": "hom",
+    "ker": "ker",
+    "deg": "deg",
+    "mod": "mod",
+    "bmod": "mod",
+    "pmod": "mod",
+}
+
+_MATH_UNWRAP_CMDS = (
+    "mathrm",
+    "mathbf",
+    "mathit",
+    "mathcal",
+    "mathsf",
+    "mathtt",
+    "mathfrak",
+    "boldsymbol",
+    "bm",
+    "text",
+    "textrm",
+    "textbf",
+    "textit",
+    "textsf",
+    "texttt",
+    "operatorname",
+    "bar",
+    "overline",
+    "hat",
+    "widehat",
+    "tilde",
+    "widetilde",
+    "vec",
+    "underline",
+    "phantom",
+    "mathring",
+    "dot",
+    "ddot",
+)
+
+_TEXT_UNWRAP_CMDS = (
+    "textbf",
+    "textit",
+    "emph",
+    "texttt",
+    "textrm",
+    "textsf",
+    "textsc",
+    "textup",
+    "textmd",
+    "textnormal",
+    "textsl",
+    "text",
+    "underline",
+    "mbox",
+    "hbox",
+)
+
+
+def _is_escaped(text: str, pos: int) -> bool:
+    bs = 0
+    i = pos - 1
+    while i >= 0 and text[i] == "\\":
+        bs += 1
+        i -= 1
+    return (bs % 2) == 1
+
+
+def _is_in_tex_comment(text: str, pos: int) -> bool:
+    line_start = text.rfind("\n", 0, pos) + 1
+    i = line_start
+    while i < pos:
+        if text[i] == "%" and not _is_escaped(text, i):
+            return True
+        i += 1
+    return False
+
+
+def _find_balanced(text: str, start: int, open_ch: str = "{", close_ch: str = "}") -> int:
+    """Return index immediately after matching close_ch, or -1 if unbalanced."""
+    n = len(text)
+    if start >= n or text[start] != open_ch:
+        return -1
+    depth = 0
+    i = start
+    while i < n:
+        ch = text[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return -1
+
+
+def _is_wrapped_in_parens(s: str) -> bool:
+    if len(s) < 2 or s[0] != "(" or s[-1] != ")":
+        return False
+    depth = 0
+    for idx, ch in enumerate(s):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0 and idx != len(s) - 1:
+                return False
+    return depth == 0
+
+
+def _needs_frac_parens(expr: str) -> bool:
+    depth = 0
+    for idx, ch in enumerate(expr):
+        if ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth = max(0, depth - 1)
+        elif depth == 0:
+            if ch == "/":
+                return True
+            if ch in "+-" and idx > 0:
+                return True
+    return False
+
+
+def _unwrap_single_arg_cmds(s: str, cmds: tuple[str, ...], transform=None) -> str:
+    pat = re.compile(r"\\(?:" + "|".join(cmds) + r")\*?(?![A-Za-z])")
+    for _ in range(8):
+        out: list[str] = []
+        pos = 0
+        changed = False
+        n = len(s)
+        while pos < n:
+            m = pat.search(s, pos)
+            if not m:
+                out.append(s[pos:])
+                break
+            if _is_escaped(s, m.start()):
+                out.append(s[pos : m.end()])
+                pos = m.end()
+                continue
+            j = m.end()
+            while j < n and s[j] in " \t":
+                j += 1
+            if j < n and s[j] == "{":
+                end_idx = _find_balanced(s, j, "{", "}")
+                if end_idx != -1:
+                    inner = s[j + 1 : end_idx - 1]
+                    repl = transform(inner) if transform is not None else inner
+                    out.append(s[pos : m.start()])
+                    out.append(repl)
+                    pos = end_idx
+                    changed = True
+                    continue
+            out.append(s[pos : m.end()])
+            pos = m.end()
+        s = "".join(out)
+        if not changed:
+            break
+    return s
+
+
+def _expand_blackboard(s: str) -> str:
+    pat = re.compile(r"\\mathbb(?![A-Za-z])")
+    out: list[str] = []
+    pos = 0
+    n = len(s)
+    while pos < n:
+        m = pat.search(s, pos)
+        if not m:
+            out.append(s[pos:])
+            break
+        if _is_escaped(s, m.start()):
+            out.append(s[pos : m.end()])
+            pos = m.end()
+            continue
+        j = m.end()
+        while j < n and s[j] in " \t":
+            j += 1
+        if j < n and s[j] == "{":
+            end_idx = _find_balanced(s, j, "{", "}")
+            if end_idx != -1:
+                inner = s[j + 1 : end_idx - 1].strip()
+                mapped = "".join(_BLACKBOARD_MAP.get(ch, ch) for ch in inner)
+                out.append(s[pos : m.start()])
+                out.append(mapped)
+                pos = end_idx
+                continue
+        elif j < n and s[j].isalpha():
+            out.append(s[pos : m.start()])
+            out.append(_BLACKBOARD_MAP.get(s[j], s[j]))
+            pos = j + 1
+            continue
+        out.append(s[pos : m.end()])
+        pos = m.end()
+    return "".join(out)
+
+
+def _read_tex_arg(s: str, pos: int) -> tuple[str | None, int]:
+    n = len(s)
+    while pos < n and s[pos] in " \t":
+        pos += 1
+    if pos >= n:
+        return None, pos
+    if s[pos] == "{":
+        end_idx = _find_balanced(s, pos, "{", "}")
+        if end_idx != -1:
+            return s[pos + 1 : end_idx - 1], end_idx
+        return None, pos
+    if s[pos] == "\\":
+        m = re.match(r"\\(?:[A-Za-z]+|.)", s[pos:])
+        if m:
+            return m.group(0), pos + m.end()
+    return s[pos], pos + 1
+
+
+def _expand_fractions(s: str) -> str:
+    pat = re.compile(r"\\(?:d|t|c)?frac(?![A-Za-z])")
+    for _ in range(8):
+        out: list[str] = []
+        pos = 0
+        changed = False
+        n = len(s)
+        while pos < n:
+            m = pat.search(s, pos)
+            if not m:
+                out.append(s[pos:])
+                break
+            if _is_escaped(s, m.start()):
+                out.append(s[pos : m.end()])
+                pos = m.end()
+                continue
+            num_raw, after_num = _read_tex_arg(s, m.end())
+            den_raw, after_den = _read_tex_arg(s, after_num)
+            if num_raw is not None and den_raw is not None:
+                num = _convert_math_chunk(num_raw)
+                den = _convert_math_chunk(den_raw)
+                if _needs_frac_parens(num):
+                    num = f"({num})"
+                if _needs_frac_parens(den):
+                    den = f"({den})"
+                out.append(s[pos : m.start()])
+                out.append(f"{num}/{den}")
+                pos = after_den
+                changed = True
+                continue
+            out.append(s[pos : m.end()])
+            pos = m.end()
+        s = "".join(out)
+        if not changed:
+            break
+    return s
+
+
+def _expand_sqrt(s: str) -> str:
+    pat = re.compile(r"\\sqrt(?![A-Za-z])")
+    for _ in range(8):
+        out: list[str] = []
+        pos = 0
+        changed = False
+        n = len(s)
+        while pos < n:
+            m = pat.search(s, pos)
+            if not m:
+                out.append(s[pos:])
+                break
+            if _is_escaped(s, m.start()):
+                out.append(s[pos : m.end()])
+                pos = m.end()
+                continue
+            j = m.end()
+            while j < n and s[j] in " \t":
+                j += 1
+            root_idx = ""
+            if j < n and s[j] == "[":
+                end_b = _find_balanced(s, j, "[", "]")
+                if end_b != -1:
+                    root_idx = _convert_math_chunk(s[j + 1 : end_b - 1])
+                    j = end_b
+            arg_raw, after_arg = _read_tex_arg(s, j)
+            if arg_raw is not None:
+                inner = _convert_math_chunk(arg_raw)
+                rad = f"√{inner}" if len(inner) == 1 and inner.isalnum() else f"√({inner})"
+                if root_idx:
+                    rad = f"{root_idx}{rad}"
+                out.append(s[pos : m.start()])
+                out.append(rad)
+                pos = after_arg
+                changed = True
+                continue
+            out.append(s[pos : m.end()])
+            pos = m.end()
+        s = "".join(out)
+        if not changed:
+            break
+    return s
+
+
+def _expand_scripts(s: str) -> str:
+    s = re.sub(r"\^\s*°", "°", s)
+    sup_digits = {"1": "¹", "2": "²", "3": "³", "°": "°"}
+    out: list[str] = []
+    i = 0
+    n = len(s)
+    while i < n:
+        ch = s[i]
+        if ch in ("^", "_") and not _is_escaped(s, i):
+            j = i + 1
+            while j < n and s[j] in " \t":
+                j += 1
+            if j < n and s[j] == "{":
+                end_idx = _find_balanced(s, j, "{", "}")
+                if end_idx != -1:
+                    inner = _expand_scripts(s[j + 1 : end_idx - 1])
+                    inner = inner.replace("{", "").replace("}", "").strip()
+                    if ch == "^":
+                        if inner in sup_digits:
+                            out.append(sup_digits[inner])
+                        elif len(inner) == 1 and re.match(r"[A-Za-z0-9α-ωΑ-Ω*+']", inner):
+                            out.append(f"^{inner}")
+                        elif _is_wrapped_in_parens(inner):
+                            out.append(f"^{inner}")
+                        else:
+                            out.append(f"^({inner})")
+                    else:
+                        if re.fullmatch(r"[A-Za-z0-9α-ωΑ-Ω]+", inner):
+                            out.append(f"_{inner}")
+                        elif _is_wrapped_in_parens(inner):
+                            out.append(f"_{inner}")
+                        else:
+                            out.append(f"_({inner})")
+                    i = end_idx
+                    continue
+            elif ch == "^" and j < n and s[j] in sup_digits:
+                out.append(sup_digits[s[j]])
+                i = j + 1
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _convert_math_chunk(s: str) -> str:
+    # 1. Protect literal escaped braces and common escaped math characters
+    s = s.replace(r"\{", _LBRACE_SENTINEL).replace(r"\}", _RBRACE_SENTINEL)
+    s = s.replace(r"\|", "‖")
+    s = s.replace(r"\\", " ")
+    for esc, lit in ((r"\%", "%"), (r"\&", "&"), (r"\#", "#"), (r"\$", "$"), (r"\_", "_")):
+        s = s.replace(esc, lit)
+
+    # 2. Remove sizing prefixes and style switches (zero extra parens for \bigl/\bigr!)
+    s = re.sub(r"\\(?:left|right|middle)\.", "", s)
+    s = re.sub(
+        r"\\(?:left|right|middle|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|"
+        r"bigm|Bigm|biggm|Biggm|big|Big|bigg|Bigg|"
+        r"displaystyle|textstyle|scriptstyle|scriptscriptstyle|limits|nolimits)(?![A-Za-z])",
+        "",
+        s,
+    )
+
+    # 3. Math spacing commands
+    s = re.sub(r"\\(?:qquad|quad)(?![A-Za-z])", " ", s)
+    s = re.sub(r"\\[,;: ]", " ", s)
+    s = s.replace(r"\!", "")
+    s = s.replace("~", " ")
+
+    # 4. Structural macros: \mathbb, \frac, \sqrt, font/accent wrappers
+    s = _expand_blackboard(s)
+    s = _expand_fractions(s)
+    s = _expand_sqrt(s)
+    s = _unwrap_single_arg_cmds(s, _MATH_UNWRAP_CMDS)
+
+    # 5. Math symbols and named functions
+    def _repl_math_cmd(m: re.Match) -> str:
+        name = m.group(1)
+        if name in _MATH_SYMBOL_MAP:
+            return _MATH_SYMBOL_MAP[name]
+        if name in _MATH_FUNC_MAP:
+            rep = _MATH_FUNC_MAP[name]
+            nxt = s[m.end() : m.end() + 1]
+            if nxt and (nxt == "\\" or nxt.isalpha()):
+                return rep + " "
+            return rep
+        return m.group(0)
+
+    s = re.sub(r"\\([A-Za-z]+)", _repl_math_cmd, s)
+
+    # 6. Superscripts / subscripts
+    s = _expand_scripts(s)
+
+    # 7. Strip residual grouping braces and restore literal set braces
+    s = s.replace("{", "").replace("}", "")
+    s = s.replace(_LBRACE_SENTINEL, "{").replace(_RBRACE_SENTINEL, "}")
+
+    # 8. Normalize whitespace inside math chunk
+    s = re.sub(r"[ \t]+", " ", s).strip()
+    s = re.sub(r"\(\s+", "(", s)
+    s = re.sub(r"\s+\)", ")", s)
+    s = re.sub(r"\[\s+", "[", s)
+    s = re.sub(r"\s+\]", "]", s)
+    return s
+
+
+def _convert_text_chunk(s: str) -> str:
+    s = s.replace(r"\{", _LBRACE_SENTINEL).replace(r"\}", _RBRACE_SENTINEL)
+    s = _unwrap_single_arg_cmds(s, ("circlednum",), transform=lambda x: f"({x})")
+    s = _unwrap_single_arg_cmds(s, _TEXT_UNWRAP_CMDS)
+
+    # TeX quotes and dashes (only outside math)
+    s = s.replace("``", "“").replace("''", "”")
+    s = s.replace("---", "—").replace("--", "–")
+
+    # Pandoc / LaTeX text-mode escapes
+    text_cmds = (
+        (r"\\textbackslash(?:\{\}|(?![A-Za-z]))", "\\"),
+        (r"\\textquotesingle(?:\{\}|(?![A-Za-z]))", "'"),
+        (r"\\textasciitilde(?:\{\}|(?![A-Za-z]))", "~"),
+        (r"\\textasciicircum(?:\{\}|(?![A-Za-z]))", "^"),
+        (r"\\textbar(?:\{\}|(?![A-Za-z]))", "|"),
+        (r"\\textless(?:\{\}|(?![A-Za-z]))", "<"),
+        (r"\\textgreater(?:\{\}|(?![A-Za-z]))", ">"),
+        (r"\\textdegree(?:\{\}|(?![A-Za-z]))", "°"),
+        (r"\\(?:ldots|dots)(?:\{\}|(?![A-Za-z]))", "…"),
+        (r"\\S(?:\{\}|(?![A-Za-z]))", "§"),
+    )
+    for pat, rep in text_cmds:
+        s = re.sub(pat, lambda _m, r=rep: r, s)
+
+    for esc, lit in ((r"\%", "%"), (r"\&", "&"), (r"\#", "#"), (r"\$", "$"), (r"\_", "_"), (r"\ ", " ")):
+        s = s.replace(esc, lit)
+    s = s.replace("~", " ")
+
+    # Unwrap protective grouping braces such as {[} and {]}
+    s = s.replace("{", "").replace("}", "")
+    s = s.replace(_LBRACE_SENTINEL, "{").replace(_RBRACE_SENTINEL, "}")
+    return s
+
+
+def _split_math_and_text(s: str) -> list[tuple[bool, str]]:
+    parts: list[tuple[bool, str]] = []
+    buf: list[str] = []
+    i = 0
+    n = len(s)
+    while i < n:
+        if s[i] == "\\" and i + 1 < n and s[i + 1] in ("(", "[") and not _is_escaped(s, i):
+            close_seq = r"\)" if s[i + 1] == "(" else r"\]"
+            j = i + 2
+            found = -1
+            while j < n - 1:
+                if s[j : j + 2] == close_seq and not _is_escaped(s, j):
+                    found = j
+                    break
+                j += 1
+            if found != -1:
+                if buf:
+                    parts.append((False, "".join(buf)))
+                    buf.clear()
+                parts.append((True, s[i + 2 : found]))
+                i = found + 2
+                continue
+        elif s[i] == "$" and not _is_escaped(s, i):
+            delim = "$$" if (i + 1 < n and s[i + 1] == "$") else "$"
+            dlen = len(delim)
+            j = i + dlen
+            found = -1
+            while j <= n - dlen:
+                if s[j : j + dlen] == delim and not _is_escaped(s, j):
+                    found = j
+                    break
+                j += 1
+            if found != -1:
+                if buf:
+                    parts.append((False, "".join(buf)))
+                    buf.clear()
+                parts.append((True, s[i + dlen : found]))
+                i = found + dlen
+                continue
+        buf.append(s[i])
+        i += 1
+    if buf:
+        parts.append((False, "".join(buf)))
+    return parts
+
+
+def _escape_pdf_string(s: str) -> str:
+    """Escape TeX-active characters for the second branch of \\texorpdfstring."""
+    out: list[str] = []
+    for ch in s:
+        if ch == "\\":
+            out.append(r"\textbackslash{}")
+        elif ch == "{":
+            out.append(r"\{")
+        elif ch == "}":
+            out.append(r"\}")
+        elif ch == "$":
+            out.append(r"\$")
+        elif ch == "&":
+            out.append(r"\&")
+        elif ch == "#":
+            out.append(r"\#")
+        elif ch == "%":
+            out.append(r"\%")
+        elif ch == "_":
+            out.append(r"\_")
+        elif ch == "^":
+            out.append(r"\textasciicircum{}")
+        elif ch == "~":
+            out.append(r"\textasciitilde{}")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+def _latex_title_to_pdf_bookmark(tex_title: str) -> str:
+    pieces: list[str] = []
+    for is_math, seg in _split_math_and_text(tex_title):
+        pieces.append(_convert_math_chunk(seg) if is_math else _convert_text_chunk(seg))
+    plain = re.sub(r"[ \t]{2,}", " ", "".join(pieces)).strip()
+    return _escape_pdf_string(plain)
+
+
+def _rewrite_texorpdfstring_in_heading(arg_body: str) -> str:
+    out: list[str] = []
+    pos = 0
+    n = len(arg_body)
+    while pos < n:
+        m = _TEXORPDF_RE.search(arg_body, pos)
+        if not m:
+            out.append(arg_body[pos:])
+            break
+        if _is_escaped(arg_body, m.start()):
+            out.append(arg_body[pos : m.end()])
+            pos = m.end()
+            continue
+        j = m.end()
+        while j < n and arg_body[j] in " \t\r\n":
+            j += 1
+        first_end = _find_balanced(arg_body, j, "{", "}") if j < n and arg_body[j] == "{" else -1
+        if first_end == -1:
+            out.append(arg_body[pos : m.end()])
+            pos = m.end()
+            continue
+        k = first_end
+        while k < n and arg_body[k] in " \t\r\n":
+            k += 1
+        second_end = _find_balanced(arg_body, k, "{", "}") if k < n and arg_body[k] == "{" else -1
+        if second_end == -1:
+            out.append(arg_body[pos : m.end()])
+            pos = m.end()
+            continue
+        tex_title = arg_body[j + 1 : first_end - 1]
+        clean_pdf = _latex_title_to_pdf_bookmark(tex_title)
+        out.append(arg_body[pos : m.start()])
+        out.append(r"\texorpdfstring{" + tex_title + "}{" + clean_pdf + "}")
+        pos = second_end
+    return "".join(out)
+
+
+def clean_tex_bookmarks(tex_text: str) -> str:
+    """将 Pandoc 生成的标题命令内 \\texorpdfstring 第二分支替换为洁净 Unicode 书签文本。
+
+    严格限定在 \\part / \\chapter / \\section / \\subsection / \\subsubsection /
+    \\paragraph / \\subparagraph 的必选参数内，绝不触及 \\newcommand{\\circlednum} 等宏定义。
+    """
+    out: list[str] = []
+    pos = 0
+    n = len(tex_text)
+    while pos < n:
+        m = _HEADING_CMD_RE.search(tex_text, pos)
+        if not m:
+            out.append(tex_text[pos:])
+            break
+        if _is_escaped(tex_text, m.start()) or _is_in_tex_comment(tex_text, m.start()):
+            out.append(tex_text[pos : m.end()])
+            pos = m.end()
+            continue
+        j = m.end()
+        while j < n and tex_text[j] in " \t":
+            j += 1
+        if j < n and tex_text[j] == "[":
+            opt_end = _find_balanced(tex_text, j, "[", "]")
+            if opt_end == -1:
+                out.append(tex_text[pos : m.end()])
+                pos = m.end()
+                continue
+            j = opt_end
+            while j < n and tex_text[j] in " \t":
+                j += 1
+        if j < n and tex_text[j] == "{":
+            arg_end = _find_balanced(tex_text, j, "{", "}")
+            if arg_end != -1:
+                arg_body = tex_text[j + 1 : arg_end - 1]
+                if r"\texorpdfstring" in arg_body:
+                    new_body = _rewrite_texorpdfstring_in_heading(arg_body)
+                    out.append(tex_text[pos : j + 1])
+                    out.append(new_body)
+                    out.append("}")
+                    pos = arg_end
+                    continue
+        out.append(tex_text[pos : m.end()])
+        pos = m.end()
+    return "".join(out)
+
 
 def find_pandoc() -> Path:
     for cand in (
@@ -195,6 +989,11 @@ def run_pandoc(
     )
     if proc.returncode != 0:
         raise RuntimeError(f"Pandoc 转换失败 ({tex_out.name})，退出码 {proc.returncode}:\n{proc.stderr}")
+
+    tex_text = tex_out.read_text(encoding="utf-8")
+    cleaned = clean_tex_bookmarks(tex_text)
+    if cleaned != tex_text:
+        tex_out.write_text(cleaned, encoding="utf-8")
 
 
 def parse_xelatex_log(log_path: Path) -> dict[str, Any]:

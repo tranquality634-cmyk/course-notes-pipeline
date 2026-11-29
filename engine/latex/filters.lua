@@ -162,19 +162,39 @@ end
 
 -- ---- 2. 板书截图 -> 非浮动原位居中带框 boardfig ----
 
-local function render_board_image(img)
+local function render_caption_latex(blocks)
+  local ok, opts = pcall(pandoc.WriterOptions, { wrap_text = 'wrap-none' })
+  local s
+  if ok and opts then
+    s = pandoc.write(pandoc.Pandoc(blocks), 'latex', opts)
+  else
+    s = pandoc.write(pandoc.Pandoc(blocks), 'latex')
+  end
+  s = trim(s)
+  s = s:gsub('\n\n+', ' ')
+  s = s:gsub('\n', ' ')
+  return s
+end
+
+local function render_board_image(img, caption_blocks)
   local src = urldecode(img.src)
-  local cap = trim(utils.stringify(img.caption))
-  if cap == '' then
+  local cap_tex = ''
+  if img.caption and trim(utils.stringify(img.caption)) ~= '' then
+    cap_tex = render_caption_latex({ pandoc.Plain(img.caption) })
+  elseif caption_blocks and #caption_blocks > 0 and trim(utils.stringify(caption_blocks)) ~= '' then
+    cap_tex = render_caption_latex(caption_blocks)
+  else
     local ok, sec = pcall(string.match, src, CAPTION_PATTERN)
+    local fallback
     if ok and sec and sec ~= '' then
-      cap = '板书示意图（' .. sec .. '）'
+      fallback = '板书示意图（' .. sec .. '）'
     else
-      cap = '板书示意图'
+      fallback = '板书示意图'
     end
+    cap_tex = latex_escape(fallback)
   end
   local tex = table.concat({
-    '\\begin{boardfig}{' .. latex_escape(cap) .. '}',
+    '\\begin{boardfig}{' .. cap_tex .. '}',
     '\\fcolorbox{frameborder}{white}{\\includegraphics[max width=0.86\\linewidth,max height=0.38\\textheight,keepaspectratio]{' .. src .. '}}',
     '\\end{boardfig}'
   }, '\n')
@@ -186,10 +206,8 @@ local function handle_figure(el)
     local blk = el.content[1]
     if (blk.t == 'Plain' or blk.t == 'Para') and #blk.content == 1 and blk.content[1].t == 'Image' then
       local img = blk.content[1]
-      if el.caption and el.caption.long and #el.caption.long > 0 and trim(utils.stringify(img.caption)) == '' then
-        img.caption = { pandoc.Str(trim(utils.stringify(el.caption.long))) }
-      end
-      return render_board_image(img)
+      local caption_blocks = (el.caption and el.caption.long and #el.caption.long > 0) and el.caption.long or nil
+      return render_board_image(img, caption_blocks)
     end
   end
   return el

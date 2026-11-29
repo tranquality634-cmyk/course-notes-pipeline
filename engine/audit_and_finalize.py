@@ -158,8 +158,8 @@ def audit_unit_file(cfg: dict[str, Any], unit_num: int, path: Path) -> tuple[lis
     standalone_tokens = list(domain.get("standalone_upright_tokens") or [])
     summary_heading = str(domain.get("summary_section_heading", "核心公式速查表"))
 
-    # 1. Markdown 图片路径防破图检查
-    img_matches = list(re.finditer(r"!\[[^\]]*\]\(([^)]+)\)", text))
+    # 1. Markdown 图片路径防破图检查（兼容 alt 含一层嵌套方括号及路径含半角括号且外层用 <...> 包裹）
+    img_matches = list(re.finditer(r"!\[(?:[^\[\]]|\[[^\[\]]*\])*\]\((<[^>]+>|[^)]+)\)", text))
     for m in img_matches:
         line_no = text.count("\n", 0, m.start()) + 1
         raw_target = m.group(1).strip()

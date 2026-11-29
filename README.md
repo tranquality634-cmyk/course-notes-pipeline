@@ -2,7 +2,7 @@
 
 > **将高校纯板书/录屏课程端到端转化为「可彻底替代看课」的无损 Markdown 讲义与教材级 XeLaTeX PDF 合订本的自动化流水线。**
 
-本仓库是从《概率论与数理统计》（15 个教学周 / 45 节纯板书录屏 → 20,973 行无损讲义、56 张板书示意图、0 待核实项、0 质检错警、17 份自动排版 PDF）完整实战中抽离出的**零硬编码通用复用模板**，深度适配 **Antigravity (`run_workflow`)** 并发多 Agent 编排。
+本仓库已在两门完整高校纯板书课程（《概率论与数理统计》固定机位 45 节录屏 → 20,973 行、56 图、17 份 PDF；《数学分析：Fourier 级数》移动机位 14 集录屏 → 4,277 行、15 张含公式语义图题板书图、7 份严格 PDF）中实战验证并持续沉淀，是**零硬编码通用复用模板**，深度适配 **Antigravity (`run_workflow`)** 并发多 Agent 编排。
 
 ---
 
@@ -35,7 +35,7 @@ flowchart LR
 
 | 预设目录 | 适用课程类型 | 状态 | 说明 |
 | :--- | :--- | :---: | :--- |
-| [`presets/A_blackboard_zh/`](./presets/A_blackboard_zh/) | **A 类：中文纯板书数理课** | ✅ **已跑通** | 45 节录屏全流程实战验证；含完整规则模板与《概率论与数理统计》真实配置范例 |
+| [`presets/A_blackboard_zh/`](./presets/A_blackboard_zh/) | **A 类：中文纯板书数理课** | ✅ **已跑通** | 固定机位 120s 与移动机位 60s 两门完整课程实战验证；含规则模板与两份真实课程配置范例 |
 | [`presets/B_slides_lecture/`](./presets/B_slides_lecture/) | **B 类：PPT / 课件讲解课** | 🚧 预留 | 待实战确认翻页帧差去重与原版 PDF 课件融合方案 |
 | [`presets/C_coding_lab/`](./presets/C_coding_lab/) | **C 类：代码实操 / IDE 录屏课** | 🚧 预留 | 待实战确认代码高保真转写与语法校验钩子 |
 | [`presets/D_bilingual_en/`](./presets/D_bilingual_en/) | **D 类：全英文 / 中英双语课** | 🚧 预留 | 引擎已支持 `asr.language: en`，待补齐双语体例与术语对照规范 |
@@ -53,10 +53,10 @@ flowchart LR
 | `engine/config_loader.py` | 零依赖配置加载与通用解析 | **不用改** | 优先 PyYAML，缺失时自动用内置零依赖解析器，兼容 `run_workflow` 与 Python 3.9+ |
 | `engine/preprocess.py` | 音频/并发抽帧/Whisper 转写 | **不用改** | 自动读取 `course.yaml` 的语言、模型、术语 Prompt、抽帧间隔与片尾兜底偏移 |
 | `engine/run_unit.py` | 多单元并发提取+串行合订 | **不用改** | 自动读取 `course.yaml` 兼容按周/讲/章、单视频或 N 小节合一、持久化 `.meta.json` |
-| `engine/audit_and_finalize.py` | 零 Token 质检与速查汇总 | **不用改** | 自动按配置校验尖括号图片、正体算子、LaTeX 配对、表格列数、防压缩、跨单元锚点 |
-| `engine/build_pdf.py` | Pandoc + XeLaTeX 编译器 | **不用改** | 自动注入课程元信息与分篇数组，支持单讲/速查/合订本与 `--strict` 严格门禁 |
-| `engine/latex/template.tex` | 教材级 XeLaTeX 模板 | **不用改** | 封面/页眉/题头/PDF 属性全变量注入；跨平台字体回退（macOS / TeX Live / Linux / Windows） |
-| `engine/latex/filters.lua` | Pandoc Lua 排版过滤器 | **不用改** | 4 色语义提示框、非浮动图框、宽表自动横置、超宽矩阵缩放；支持 metadata 扩展图注与案例词 |
+| `engine/audit_and_finalize.py` | 零 Token 质检与速查汇总 | **不用改** | 自动按配置校验尖括号图片（兼容含括号路径与含 `[a, b]` 语义图题）、正体算子、LaTeX 配对、表格列数、防压缩、跨单元锚点 |
+| `engine/build_pdf.py` | Pandoc + XeLaTeX 编译器 | **不用改** | 自动注入课程元信息与分篇数组、清洗 Pandoc 3.x 含公式标题 PDF 书签，支持单讲/速查/合订本与 `--strict` 严格门禁 |
+| `engine/latex/template.tex` | 教材级 XeLaTeX 模板 | **不用改** | 封面/页眉/题头/PDF 属性全变量注入；跨平台字体回退；印刷目录 `tocdepth=2` 与 PDF 书签 `bookmarksdepth=3` 独立控制 |
+| `engine/latex/filters.lua` | Pandoc Lua 排版过滤器 | **不用改** | 4 色语义提示框、原位非浮动图框（图题原生渲染行内 LaTeX 公式）、宽表自动横置、超宽矩阵缩放 |
 | `prompts/` | 反重力新对话引导提示词 | **直接复制** | 4 段端到端引导提示词，开新对话按顺序复制即可 |
 
 > **自检速记（每开新课必调的 5 类核心信息）**：
@@ -110,6 +110,10 @@ Agent 会自动扫描 `videos/` 命名规律，分步采访你确认课程信息
 
 # 或者一次性预处理 videos/ 下全部视频（若 HuggingFace 访问慢可加 HF_ENDPOINT 镜像）
 HF_ENDPOINT=https://hf-mirror.com .venv/bin/python engine/preprocess.py
+
+# 混合加速路线（无 Apple Silicon 或视频较多时推荐）：
+# 本地仅做多进程音频提取与抽帧，再把 audio_batch/*.mp3 交给云端 GPU（如 Colab T4）跑 Whisper 写回 transcripts/*.txt
+.venv/bin/python engine/preprocess.py --skip-whisper --frame-workers 6
 ```
 
 ### Step 3：第 1 讲试点提取与校准（最提质的一步！）

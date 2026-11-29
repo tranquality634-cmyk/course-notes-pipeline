@@ -1,0 +1,66 @@
+# ============================================================================
+# 真实实战配置范例：《数学分析：Fourier 级数》（中国科学技术大学 · 史济怀教授）
+# 场景特点：移动机位白板录屏 + 偶发切远景 + 按教材小节合订（14 集 -> 5 节，0 待核实项）
+# 对应视频命名：BBDown `-M "<pageTitle>"` 扁平命名（如 `122-12.1-周期函数的Fourier级数(1).mp4`）
+# ============================================================================
+
+course:
+  title: "数学分析：Fourier 级数"
+  instructor: "史济怀"
+  category: "大学数学核心课程 · 纯板书无损整理讲义"
+  subtitle: "第12章 Fourier 级数与 Fourier 积分 · 无损板书讲义合订本"
+  preset: "A_blackboard_zh"
+
+structure:
+  # 按教材小节组织：第01节=12.1，第02节=12.2，第03节=12.3，第04节=12.4，第05节=12.5
+  unit_label: "节"
+  unit_filename_template: "第{unit:02d}节.md"
+  unit_file_regex: "^第(\\d{2})节\\.md$"
+  # 匹配如 `122-12.1-周期函数的Fourier级数(1).mp4` -> 单元 1，小节 1
+  # 以及 `128-12.4-平方平均逼近(1)(39min).mp4` -> 单元 4，小节 1
+  video_unit_regex: "^\\d+-12\\.(\\d+)-"
+  video_section_regex: "\\((\\d+)\\)"
+  # 未填写语义图题时的默认图注回退模式（推荐在 Markdown 中直接写 ![语义图题](<...>)）
+  caption_lua_pattern: "(%d+%.%d+%-.-%(%d+%))"
+  unit_zero_pad: 2
+  sections_per_unit: 3
+
+asr:
+  language: "zh"
+  model: "mlx-community/whisper-large-v3-turbo"
+  # 移动机位 + 偶发切远景场景建议设为 60 秒（第 1 讲试点验证 0 待核实项）
+  frame_interval: 60
+  tail_fallback_offsets: [30, 15, 5]
+  initial_prompt: |
+    以下是高校《数学分析》Fourier 级数与 Fourier 积分课程的中文板书讲解，
+    请使用简体中文和规范标点，准确识别“级数、积分、傅里叶、Fourier、可积、主值、瑕点、判别法、积分中值定理”及以下专业术语：
+    傅里叶级数、Fourier 级数、三角级数、三角多项式、周期函数、傅里叶系数、欧拉-傅里叶公式、
+    正交函数系、正交性、偶函数、奇函数、偶延拓、奇延拓、周期延拓、正弦级数、余弦级数、
+    复数形式、狄利克雷核、Dirichlet 核、黎曼-勒贝格引理、Riemann-Lebesgue 引理、R 可积、绝对可积、
+    局部化原理、狄尼判别法、Dini 判别法、利普希茨条件、Lipschitz、赫尔德条件、Hölder、
+    狄利克雷-若尔当判别法、Dirichlet-Jordan、逐段光滑、逐段单调、有界变差、
+    左右极限、左右导数、吉布斯现象、Gibbs 现象、切萨罗求和、Cesàro 求和、算术平均、
+    费耶尔核、Fejér 核、费耶尔定理、魏尔斯特拉斯逼近定理、Weierstrass、平方平均逼近、
+    最佳平方逼近、内积、范数、贝塞尔不等式、Bessel 不等式、帕塞瓦尔等式、Parseval 等式、
+    封闭性、完备性、逐项积分、逐项求导、傅里叶积分、Fourier 积分、傅里叶变换、Fourier 变换、逆变换、卷积。
+
+domain:
+  rules_path: ".agent/rules/course-notes.md"
+  upright_tokens: ["sgn", "dom", "supp", "osc", "Re", "Im", "arccot"]
+  standalone_upright_tokens: []
+  handwriting_notes:
+    - "【移动机位与远景处理】若镜头随教师移动（单帧仅覆盖半块板面）并偶发切远景模糊，遇糊帧勿草率标 [待核实]，先往后顺延查看紧邻 1–2 帧特写画面并结合逐字稿拼全推导；仅连续帧均无法辨认关键符号时才标 [待核实 @MM:SS：...]。"
+    - "【板书插图红线】仅在出现函数图像、核函数波形、周期延拓或几何示意图时嵌入清晰无遮挡特写帧，并附简明语义图题 `![语义图题](<...>)`，严禁嵌入远景糊帧。"
+    - "【板书记号统一（试点锁定）】可积性简记为 $R$ 可积；分类讨论常用 $1^\\circ, 2^\\circ$；常数项统一写 $\\frac{a_0}{2}$ 使 $a_n$ 从 $n=0$ 起统一公式；结合语音区分手写小写 $n$、$\\pi$、$\\eta$ 及上下标。"
+    - "【高频 ASR 错词纠偏示例】结合板书纠正口音误听：结束/技术→级数；解分/结分/几分→积分；负列/复列→Fourier；派/而拍→$\\pi$/$2\\pi$；狭点/下点→瑕点；可及→可积；抠系/科西→Cauchy；叛变法→判别法。"
+  summary_section_heading: "核心定理与公式速查表"
+  summary_filename: "全书核心定理与公式速查.md"
+  summary_subtitle: "Fourier 级数与 Fourier 积分核心定理、判别法与公式横向速查汇编"
+  summary_intro: "本速查手册汇总各节核心定义、收敛判别法、核函数性质、逼近定理与典型展开公式，便于复习检索与横向对比。"
+  extra_example_keywords: ["展开示例", "典型展开"]
+
+book:
+  output_basename: "数学分析_Fourier级数_史济怀_全书讲义合订本"
+  parts: []
+  include_summary_appendix: true
+  positioning: "逐帧核对板书与课堂推导的纯数学无损完整讲义（含板书示意图与核心定理公式速查）"
